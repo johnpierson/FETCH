@@ -66,7 +66,7 @@ namespace Fetch.Sources
         // - drive.google.com/uc?id=FILEID&export=download&resourcekey=RESOURCEKEY
         internal static string GetGoogleDriveDownloadAddress(string address)
         {
-            int index = address.IndexOf("id=", StringComparison.OrdinalIgnoreCase);
+            int index = IndexOfQueryParameter(address, "id=");
             int closingIndex;
             if (index > 0)
             {
@@ -93,7 +93,7 @@ namespace Fetch.Sources
 
             string fileID = address.Substring(index, closingIndex - index);
 
-            index = address.IndexOf("resourcekey=", StringComparison.OrdinalIgnoreCase);
+            index = IndexOfQueryParameter(address, "resourcekey=");
             if (index > 0)
             {
                 index += 12;
@@ -106,6 +106,25 @@ namespace Fetch.Sources
             }
 
             return string.Concat("https://drive.google.com/uc?id=", fileID, "&export=download&confirm=t");
+        }
+
+        /// <summary>
+        /// Finds "name=" only where it starts a query parameter, so "id=" does not match the tail
+        /// of "ouid=" (the owner id Drive appends to shared links). Returns -1 when absent.
+        /// </summary>
+        private static int IndexOfQueryParameter(string address, string nameWithEquals)
+        {
+            for (int index = address.IndexOf(nameWithEquals, StringComparison.OrdinalIgnoreCase);
+                 index >= 0;
+                 index = address.IndexOf(nameWithEquals, index + 1, StringComparison.OrdinalIgnoreCase))
+            {
+                if (index > 0 && (address[index - 1] == '?' || address[index - 1] == '&'))
+                {
+                    return index;
+                }
+            }
+
+            return -1;
         }
 
         /// <summary>
