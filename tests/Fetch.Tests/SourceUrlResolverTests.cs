@@ -172,6 +172,18 @@ namespace Fetch.Tests
             Assert.Null(apiAddress);
         }
 
+        [Fact]
+        public void ClassifyGitHubReleaseAddress_treats_a_latest_asset_permalink_as_a_direct_download()
+        {
+            // GitHub's permalink to a named asset of the latest release. Looking it up through the
+            // API instead would install the release's first .zip, not the one the link names.
+            var kind = SourceUrlResolver.ClassifyGitHubReleaseAddress(
+                "https://github.com/org/repo/releases/latest/download/packages-2026.zip", out string apiAddress);
+
+            Assert.Equal(GitHubReleaseAddressKind.DirectAsset, kind);
+            Assert.Null(apiAddress);
+        }
+
         [Theory]
         [InlineData("https://github.com/org/repo")]
         [InlineData("https://github.com/org/repo/releases/something")]
