@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using Fetch.Sync;
@@ -31,6 +32,31 @@ namespace Fetch.Tests
         public void A_bare_http_request_exception_is_treated_as_offline()
         {
             Assert.True(SyncFailureClassifier.IsLikelyOffline(new HttpRequestException("name resolution failed")));
+        }
+
+        [Theory]
+        [InlineData(HttpStatusCode.NotFound)]
+        [InlineData(HttpStatusCode.Forbidden)]
+        [InlineData(HttpStatusCode.ProxyAuthenticationRequired)]
+        [InlineData(HttpStatusCode.InternalServerError)]
+        public void An_http_error_status_is_not_offline(HttpStatusCode status)
+        {
+            // The server answered: a wrong tag, an expired share link, or a proxy wanting
+            // credentials is a problem the user has to be told about.
+            HttpRequestException exception = Assert.Throws<HttpRequestException>(
+                () => new HttpResponseMessage(status).EnsureSuccessStatusCode());
+
+            Assert.False(SyncFailureClassifier.IsLikelyOffline(exception));
+        }
+
+        [Fact]
+        public void A_proxy_that_cannot_reach_the_source_is_still_offline()
+        {
+            // Shape of a failed CONNECT through a proxy on .NET 10: a status, but no answer from the source.
+            var exception = new HttpRequestException(
+                HttpRequestError.ProxyTunnelError, "proxy tunnel failed", null, HttpStatusCode.BadGateway);
+
+            Assert.True(SyncFailureClassifier.IsLikelyOffline(exception));
         }
 
         [Fact]

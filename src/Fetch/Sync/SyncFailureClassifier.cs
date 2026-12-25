@@ -24,6 +24,18 @@ namespace Fetch.Sync
                     return IsUnreachable(socketException.SocketErrorCode);
                 }
 
+                // An error status (404, 403, 500...) means the package source answered, so the link
+                // is wrong rather than the network missing. EnsureSuccessStatusCode throws these with
+                // no inner exception, so check before the case below. A proxy that could not open a
+                // tunnel to the source also carries a status on newer runtimes; that one is still
+                // treated as a reachability problem.
+                if (current is HttpRequestException httpError &&
+                    httpError.StatusCode.HasValue &&
+                    httpError.HttpRequestError != HttpRequestError.ProxyTunnelError)
+                {
+                    return false;
+                }
+
                 // A name that does not resolve, or a connection that cannot be established, surfaces
                 // as HttpRequestException with no more specific inner detail on some platforms.
                 if (current is HttpRequestException && current.InnerException == null)
