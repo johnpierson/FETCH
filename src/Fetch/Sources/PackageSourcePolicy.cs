@@ -28,6 +28,16 @@ namespace Fetch.Sources
                 return false;
             }
 
+            if (uri.IsFile)
+            {
+                // Folder paths reach this policy only after Directory.Exists has said no, so the
+                // folder is missing or, for a network share, currently unreachable.
+                // The caller appends the configured path to this message.
+                error = "The package source folder could not be found or reached. "
+                        + "Check the path, and for a network share, that this computer is connected to it.";
+                return false;
+            }
+
             if (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
             {
                 packageUri = uri;
