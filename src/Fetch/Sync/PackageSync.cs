@@ -298,8 +298,10 @@ namespace Fetch.Sync
         }
 
         /// <summary>
-        /// Best-effort removal of backups left by earlier runs that could not be cleaned up at the
-        /// time. They become deletable once whatever held them open has closed.
+        /// Best-effort removal of folders left by earlier runs: backups that could not be cleaned
+        /// up at the time, and staging folders from a run that was cut off part-way through the
+        /// copy (Revit closed or crashed while the background sync was running). This runs under
+        /// the per-destination process lock, so no live sync owns any of them.
         /// </summary>
         private static void PruneStaleBackups(string destination)
         {
@@ -311,11 +313,14 @@ namespace Fetch.Sync
                     return;
                 }
 
-                string pattern = Path.GetFileName(destination) + BackupSuffix + "-*";
+                string name = Path.GetFileName(destination);
 
-                foreach (string stale in Directory.GetDirectories(parent, pattern))
+                foreach (string suffix in new[] { BackupSuffix, StagingSuffix })
                 {
-                    DeleteDirectoryQuietly(stale);
+                    foreach (string stale in Directory.GetDirectories(parent, name + suffix + "-*"))
+                    {
+                        DeleteDirectoryQuietly(stale);
+                    }
                 }
             }
             catch (Exception ex)
