@@ -242,8 +242,13 @@ namespace Fetch.Sources
             }
 
             string releaseEndpoint;
-            if (string.Equals(pathParts[3], "download", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(pathParts[3], "download", StringComparison.OrdinalIgnoreCase) ||
+                (pathParts.Length >= 6 &&
+                 string.Equals(pathParts[3], "latest", StringComparison.OrdinalIgnoreCase) &&
+                 string.Equals(pathParts[4], "download", StringComparison.OrdinalIgnoreCase)))
             {
+                // releases/download/<tag>/<asset> and releases/latest/download/<asset> both name
+                // one specific asset, which GitHub serves directly.
                 return GitHubReleaseAddressKind.DirectAsset;
             }
             else if (string.Equals(pathParts[3], "latest", StringComparison.OrdinalIgnoreCase))
