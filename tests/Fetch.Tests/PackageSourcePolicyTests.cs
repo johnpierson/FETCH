@@ -58,7 +58,6 @@ namespace Fetch.Tests
 
         [Theory]
         [InlineData("ftp://example.com/packages.zip")]
-        [InlineData("file://server/share/packages.zip")]
         public void Other_schemes_are_rejected(string address)
         {
             bool valid = PackageSourcePolicy.TryValidateUrl(address, true, out Uri uri, out string error);
@@ -66,6 +65,23 @@ namespace Fetch.Tests
             Assert.False(valid);
             Assert.Null(uri);
             Assert.Contains("unsupported scheme", error, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // The caller only asks the URL policy once Directory.Exists has said no, so a folder path
+        // arriving here is one that is missing or unreachable (a share while off the network, say).
+        // Telling the user to "use a local folder path" when they already have is wrong.
+        [Theory]
+        [InlineData(@"\\fileserver\deploy\Dynamo")]
+        [InlineData(@"C:\FetchTests\does-not-exist\Dynamo")]
+        [InlineData("file://server/share/packages.zip")]
+        public void A_folder_path_that_was_not_found_is_reported_as_unreachable(string address)
+        {
+            bool valid = PackageSourcePolicy.TryValidateUrl(address, true, out Uri uri, out string error);
+
+            Assert.False(valid);
+            Assert.Null(uri);
+            Assert.Contains("could not be found or reached", error);
+            Assert.DoesNotContain("unsupported scheme", error, StringComparison.OrdinalIgnoreCase);
         }
 
         [Theory]
