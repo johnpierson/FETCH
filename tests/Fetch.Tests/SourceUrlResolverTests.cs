@@ -58,6 +58,25 @@ namespace Fetch.Tests
         }
 
         [Fact]
+        public void GetGoogleDriveDownloadAddress_does_not_read_the_file_id_from_an_owner_id_parameter()
+        {
+            // Links copied from Drive often carry ouid= (the owner's id); "id=" must match a whole
+            // parameter name, not the tail of another one.
+            string result = SourceUrlResolver.GetGoogleDriveDownloadAddress(
+                "https://drive.google.com/file/d/FILEID/view?usp=sharing&ouid=104111111111&rtpof=true");
+
+            Assert.Equal("https://drive.google.com/uc?id=FILEID&export=download&confirm=t", result);
+        }
+
+        [Fact]
+        public void GetGoogleDriveDownloadAddress_reads_an_id_parameter_that_is_not_first()
+        {
+            string result = SourceUrlResolver.GetGoogleDriveDownloadAddress("https://drive.google.com/open?authuser=0&id=FILEID");
+
+            Assert.Equal("https://drive.google.com/uc?id=FILEID&export=download&confirm=t", result);
+        }
+
+        [Fact]
         public void GetGoogleDriveDownloadAddress_preserves_a_resource_key()
         {
             string result = SourceUrlResolver.GetGoogleDriveDownloadAddress("https://drive.google.com/open?id=FILEID&resourcekey=KEY");
