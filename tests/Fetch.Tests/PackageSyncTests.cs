@@ -79,6 +79,26 @@ namespace Fetch.Tests
             }
         }
 
+        [Fact]
+        public void Execute_removes_a_staging_folder_left_by_an_interrupted_run()
+        {
+            using (var temp = new TempDirectory())
+            {
+                string source = CreatePackageSource(temp, "source");
+                string destination = temp.CreateDirectory("packages");
+
+                // What a sync leaves behind when Revit is closed (or crashes) part-way through the copy.
+                string leftover = destination + PackageSync.StagingSuffix + "-" + Guid.NewGuid().ToString("N");
+                Directory.CreateDirectory(Path.Combine(leftover, "HalfCopiedPackage"));
+                File.WriteAllText(Path.Combine(leftover, "HalfCopiedPackage", "partial.dll"), "partial");
+
+                PackageSync.Execute(RequestFor(source, destination));
+
+                Assert.False(Directory.Exists(leftover));
+                Assert.True(File.Exists(Path.Combine(destination, "SamplePackage", "pkg.json")));
+            }
+        }
+
         // The central data-loss guarantee (audit finding F1).
         [Fact]
         public void Execute_leaves_existing_packages_intact_when_the_source_disappears_mid_copy()
